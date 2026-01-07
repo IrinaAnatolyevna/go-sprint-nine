@@ -2,84 +2,87 @@ package main
 
 import (
 	"testing"
+	"github.com/stretchr/testify/assert"
 )
 
 // Тестируем generateRandomElements
 func TestGenerateRandomElements(t *testing.T) {
 	tests := []struct {
+	        name string
 		size int
 	}{
-		{size: 0},   // пустой слайс
-		{size: 1},   // один элемент
-		{size: 10},  // десять элементов
-		{size: 100}, // сто элементов
+	        {"size 0", 0},
+		{"size negative", -5},
+		{"size 1", 1},
+		{"size 100", 100},
 	}
 
 	for _, tt := range tests {
-		result := generateRandomElements(tt.size)
-		if len(result) != tt.size {
-			t.Errorf("generateRandomElements(%d) вернул слайс длиной %d, ожидалось %d", tt.size, len(result), tt.size)
-		}
-		// Проверяем, что все элементы положительные
-		for _, v := range result {
-			if v <= 0 {
-				t.Errorf("generateRandomElements(%d) вернул неположительное значение %d", tt.size, v)
+		t.Run(tt.name, func(t *testing.T) {
+			result := generateRandomElements(tt.size)
+			if tt.size <= 0 {
+				assert.Nil(t, result)
+			} else {
+				assert.Len(t, result, tt.size)
+				// Проверяем, что все элементы > 0
+				for _, v := range result {
+					assert.Greater(t, v, 0)
+				}
 			}
-		}
+		})
 	}
 }
-
 // Тестируем maximum
 func TestMaximum(t *testing.T) {
 	tests := []struct {
+		name     string
 		input    []int
 		expected int
 	}{
-		{input: []int{}, expected: 0},                // пустой слайс
-		{input: []int{12}, expected: 12},             // один элемент
-		{input: []int{1, 2, 3, 4, 5}, expected: 5},   // обычный случай
-		{input: []int{5, 4, 3, 2, 1}, expected: 5},   // максимум в начале
-		{input: []int{6, 9, 5, 9, 4}, expected: 9},   // несколько максимумов
-		{input: []int{100, 100, 100}, expected: 100}, // все элементы одинаковы
+		{"nil slice", nil, 0},
+		{"empty slice", []int{}, 0},
+		{"single element", []int{42}, 42},
+		{"normal", []int{1, 2, 3, 4, 5}, 5},
+		{"max at start", []int{5, 4, 3, 2, 1}, 5},
+		{"duplicates", []int{3, 7, 2, 7, 1}, 7},
+		{"all equal", []int{100, 100, 100}, 100},
 	}
 
 	for _, tt := range tests {
-		result := maximum(tt.input)
-		if result != tt.expected {
-			t.Errorf("maximum(%v) = %d, ожидалось %d", tt.input, result, tt.expected)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, maximum(tt.input))
+		})
 	}
 }
 
-// Тестируем maxChunks
+// Тесты для maxChunks
 func TestMaxChunks(t *testing.T) {
 	tests := []struct {
+		name     string
 		input    []int
 		expected int
 	}{
-		{input: []int{}, expected: 0},                // пустой слайс
-		{input: []int{12}, expected: 12},             // один элемент
-		{input: []int{1, 2, 3, 4, 5}, expected: 5},   // обычный случай
-		{input: []int{5, 4, 3, 2, 1}, expected: 5},   // максимум в начале
-		{input: []int{6, 9, 5, 9, 4}, expected: 9},   // несколько максимумов
-		{input: []int{100, 100, 100}, expected: 100}, // все элементы одинаковы
+		{"nil slice", nil, 0},
+		{"empty slice", []int{}, 0},
+		{"single element", []int{42}, 42},
+		{"normal", []int{1, 2, 3, 4, 5}, 5},
+		{"max at start", []int{5, 4, 3, 2, 1}, 5},
+		{"duplicates", []int{3, 7, 2, 7, 1}, 7},
+		{"all equal", []int{100, 100, 100}, 100},
+		{"slice size 8", []int{1, 2, 3, 4, 5, 6, 7, 8}, 8},
+		{"slice size 9", []int{1, 2, 3, 4, 5, 6, 7, 8, 9}, 9},
+		{"large slice", func() []int {
+			large := make([]int, 1000)
+			for i := 0; i < 1000; i++ {
+				large[i] = i + 1
+			}
+			return large
+		}(), 1000},
 	}
 
 	for _, tt := range tests {
-		result := maxChunks(tt.input)
-		if result != tt.expected {
-			t.Errorf("maxChunks(%v) = %d, ожидалось %d", tt.input, result, tt.expected)
-		}
-	}
-
-	// Дополнительно проверяем работу на больших слайсах
-	large := make([]int, 1000)
-	for i := 0; i < 1000; i++ {
-		large[i] = i + 1 // максимум будет 1000
-	}
-	result := maxChunks(large)
-	if result != 1000 {
-		t.Errorf("maxChunks(large) = %d, ожидалось %d", result, 1000)
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, maxChunks(tt.input))
+		})
 	}
 }
-

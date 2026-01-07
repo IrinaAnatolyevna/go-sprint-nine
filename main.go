@@ -15,11 +15,11 @@ const (
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
 	if size <= 0 {
-		return []int{}
+		return nil
 	}
 	slice := make([]int, size)
 	for i := range slice {
-		slice[i] = rand.Intn(1_000_000) + 1 // случайное число от 1 до 1_000_000
+		slice[i] = rand.Int()
 	}
 	return slice
 }
@@ -45,33 +45,28 @@ func maxChunks(data []int) int {
 	}
 
 	chunkSize := len(data) / CHUNKS
-	if chunkSize == 0 {
-		chunkSize = len(data)
+	if len(data) < CHUNKS {
+		return maximum(data)
 	}
 
 	maxVals := make([]int, CHUNKS)
 	var wg sync.WaitGroup
-	wg.Add(CHUNKS)
 
 	for i := 0; i < CHUNKS; i++ {
 		start := i * chunkSize
 		end := start + chunkSize
 
-		if start >= len(data) {
-			// если часть выходит за пределы слайса
-			maxVals[i] = 0
-			wg.Done()
-			continue
-		}
+                if i == CHUNKS-1 {
+		    end = len(data)
+	        }
+	
+                chunk := data[start:end]
 
-		if end > len(data) {
-			end = len(data)
-		}
-
-		go func(idx, s, e int) {
-			defer wg.Done()
-			maxVals[idx] = maximum(data[s:e])
-		}(i, start, end)
+	        wg.Add(1)
+                go func(idx int, c []int) {
+		    defer wg.Done()
+		    maxVals[idx] = maximum(c)
+	        }(i, chunk)
 	}
 
 	wg.Wait()
@@ -83,7 +78,7 @@ func main() {
 	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
 	data := generateRandomElements(SIZE)
 
-	fmt.Println("Ищем максимальное значение в один поток...\n")
+	fmt.Println("Ищем максимальное значение в один поток...")
 	start := time.Now()
 	max := maximum(data)
 	elapsed := time.Since(start).Milliseconds()
